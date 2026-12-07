@@ -567,24 +567,33 @@ namespace GAVS.AllocationSystem.WebApi.Controllers
             var watch = Stopwatch.StartNew();
             HttpResponseMessage response = Request.CreateResponse(HttpStatusCode.OK, "Authorized");
             string msg = string.Empty;
-            if (VerifyToken(Token, out msg))
+            try
             {
-                var token = new JwtSecurityToken(jwtEncodedString: Token);
-                string EmailId = token.Claims.First(c => c.Type == "upn").Value.ToLower().Trim();
-                EMP_INFO query = Cldb.EMP_INFO.GetAll().FirstOrDefault(t => t.DOR == null && string.Compare(t.EMAIL_ID, EmailId, StringComparison.InvariantCultureIgnoreCase) == 0);
-                if (query != null)
+                if (VerifyToken(Token, out msg))
                 {
-                    string DisplayName = token.Claims.First(c => c.Type == "name").Value;
-                    FillResponse(response, query, DisplayName);
+                    var token = new JwtSecurityToken(jwtEncodedString: Token);
+                    string EmailId = token.Claims.First(c => c.Type == "upn").Value.ToLower().Trim();
+                    EMP_INFO query = Cldb.EMP_INFO.GetAll().FirstOrDefault(t => t.DOR == null && string.Compare(t.EMAIL_ID, EmailId, StringComparison.InvariantCultureIgnoreCase) == 0);
+                    if (query != null)
+                    {
+                        string DisplayName = token.Claims.First(c => c.Type == "name").Value;
+                        FillResponse(response, query, DisplayName);
+                    }
+                    else
+                    {
+                        response = Request.CreateResponse(HttpStatusCode.Unauthorized, "Email id is not matching with database");
+                    }
                 }
                 else
                 {
-                    response = Request.CreateResponse(HttpStatusCode.Unauthorized, "Email id is not matching with database");
+                    response = Request.CreateResponse(HttpStatusCode.Unauthorized, msg);
                 }
             }
-            else
+            catch (Exception ex)
             {
-                response = Request.CreateResponse(HttpStatusCode.Unauthorized, msg);
+                // Capture the intermittent SSO failure (stack trace lands in ACTIVITY_LOGS), then keep the 500.
+                try { new Logger(Request, ex); } catch { }
+                throw;
             }
 
             return response;

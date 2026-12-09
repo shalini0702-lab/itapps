@@ -182,7 +182,8 @@ namespace GAVS.AllocationSystem.WebApi
                     url = url.Split('?')[0];
                 log.REQUEST_URL = url;
                 log.METHOD = response.RequestMessage.Method.ToString();
-                logger.logWithEmailid(log);
+                // Activity logging must never fail the request (e.g. login): a timeout/deadlock on ACTIVITY_LOGS used to surface as a 500.
+                try { logger.logWithEmailid(log); } catch { }
             }
         }
         public Logger(HttpActionContext context)

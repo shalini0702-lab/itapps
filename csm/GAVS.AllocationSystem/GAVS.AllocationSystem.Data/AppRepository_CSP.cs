@@ -2566,6 +2566,21 @@ namespace GAVS.AllocationSystem.Data
                 param1, param2, param3, param4, param5, param6).Single();
         }
 
+        // Old project -> new project copy (activities, project info, practice info); see usp_AIMI_MigrateProjectData.
+        public List<AimiMigrationPhaseSpRow> AimiMigrateProjectData(string oldProjectId, string newProjectId, string newProject, string newAccount, string newBusinessUnit, bool preview, string empId)
+        {
+            var dbContext = new CSPDbContext();
+            var param1 = new SqlParameter("@OLD_PROJECT_ID", oldProjectId);
+            var param2 = new SqlParameter("@NEW_PROJECT_ID", newProjectId);
+            var param3 = new SqlParameter("@NEW_PROJECT", (object)newProject ?? DBNull.Value);
+            var param4 = new SqlParameter("@NEW_ACCOUNT", (object)newAccount ?? DBNull.Value);
+            var param5 = new SqlParameter("@NEW_BUSINESS_UNIT", (object)newBusinessUnit ?? DBNull.Value);
+            var param6 = new SqlParameter("@PREVIEW", preview);
+            var param7 = new SqlParameter("@EMP_ID", empId);
+            return dbContext.Database.SqlQuery<AimiMigrationPhaseSpRow>(
+                "[dbo].[usp_AIMI_MigrateProjectData] @OLD_PROJECT_ID, @NEW_PROJECT_ID, @NEW_PROJECT, @NEW_ACCOUNT, @NEW_BUSINESS_UNIT, @PREVIEW, @EMP_ID",
+                param1, param2, param3, param4, param5, param6, param7).ToList();
+        }
         // The proc resolves the user's e-mail from EMP_INFO using the CSM employee id.
         public void AimiInsertUserActivityLog(string empId, string module, string action, string projectId, string practice, string requestUrl, string ipAddress)
         {

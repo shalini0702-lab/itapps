@@ -201,6 +201,16 @@ namespace GAVS.AllocationSystem.Model.CSP.SP
         public string VALUE_TEXT { get; set; }
     }
 
+    // One row per SDLC phase of the old project - result of usp_AIMI_MigrateProjectData (preview or run).
+    [JsonObject(NamingStrategyType = typeof(DefaultNamingStrategy))]
+    public class AimiMigrationPhaseSpRow
+    {
+        [JsonProperty("SDLC_PHASE")] public string SDLC_PHASE { get; set; }
+        [JsonProperty("IN_OLD")] public int IN_OLD { get; set; }
+        [JsonProperty("TO_CREATE")] public int TO_CREATE { get; set; }
+        [JsonProperty("TO_OVERWRITE")] public int TO_OVERWRITE { get; set; }
+        [JsonProperty("SCORED")] public int SCORED { get; set; }
+    }
     public class AimiIdListRow
     {
         public int ID { get; set; }

@@ -315,6 +315,8 @@ namespace GAVS.AllocationSystem.Data.Contracts
             string commonAdoptionEffortsSaved, string commonDeploymentEngineer, bool presentationDone,
             string projectFy, string empId);
         int AimiUpdateAcceptedScore(string projectId, string practice, decimal? acceptedScore, bool scoreReviewed, string acceptedScoreComment, string empId);
+        /// <summary>Copies all AIMI data of the old project into the new one (preview = true changes nothing). One row per SDLC phase.</summary>
+        List<AimiMigrationPhaseSpRow> AimiMigrateProjectData(string oldProjectId, string newProjectId, string newProject, string newAccount, string newBusinessUnit, bool preview, string empId);
 
         void AimiInsertUserActivityLog(string empId, string module, string action, string projectId, string practice, string requestUrl, string ipAddress);
         void AimiInsertErrorLog(string empId, string module, string action, string requestUrl, string errorMessage, string exceptionType, string stackTrace);

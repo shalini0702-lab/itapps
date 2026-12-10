@@ -25,5 +25,8 @@
   },
   "backup": {
     "enabled": false
+  },
+  "migration": {
+    "enabled": true
   }
 }

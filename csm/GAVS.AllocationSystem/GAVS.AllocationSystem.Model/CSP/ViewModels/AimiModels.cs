@@ -238,6 +238,17 @@ namespace GAVS.AllocationSystem.Model.CSP.ViewModels
     // these instead - otherwise the global camelCase resolver silently mangles
     // its property names too (see the note at the top of this file).
 
+    /// Body of GetAimiMigrationPreview / MigrateAimiProjectData. NEW_PROJECT/NEW_ACCOUNT/NEW_BUSINESS_UNIT
+    /// are the new project's context, stamped on every migrated activity as the activity save does.
+    [JsonObject(NamingStrategyType = typeof(DefaultNamingStrategy))]
+    public class AimiMigrateProjectRequest
+    {
+        [JsonProperty("OLD_PROJECT_ID")] public string OLD_PROJECT_ID { get; set; }
+        [JsonProperty("NEW_PROJECT_ID")] public string NEW_PROJECT_ID { get; set; }
+        [JsonProperty("NEW_PROJECT")] public string NEW_PROJECT { get; set; }
+        [JsonProperty("NEW_ACCOUNT")] public string NEW_ACCOUNT { get; set; }
+        [JsonProperty("NEW_BUSINESS_UNIT")] public string NEW_BUSINESS_UNIT { get; set; }
+    }
     /// Result of the three Upsert* actions (UpsertAimiActivity/ProjectInfo/PracticeInfo).
     [JsonObject(NamingStrategyType = typeof(DefaultNamingStrategy))]
     public class AimiIdResult

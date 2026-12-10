@@ -261,6 +261,58 @@ namespace GAVS.AllocationSystem.WebApi.Controllers
         }
 
         // ------------------------------------------------------------------
+        // Project data migration (old project -> new project)
+        // ------------------------------------------------------------------
+
+        private static string ValidateAimiMigrationRequest(AimiMigrateProjectRequest request)
+        {
+            if (request == null) return "Request body is required.";
+            if (string.IsNullOrWhiteSpace(request.OLD_PROJECT_ID) || string.IsNullOrWhiteSpace(request.NEW_PROJECT_ID))
+                return "OLD_PROJECT_ID and NEW_PROJECT_ID are required.";
+            if (string.Equals(request.OLD_PROJECT_ID, request.NEW_PROJECT_ID, StringComparison.OrdinalIgnoreCase))
+                return "Old project and new project must be different.";
+            return null;
+        }
+
+        // What a migration would do, without changing anything: per SDLC phase of the old
+        // project, how many activities would be created and how many would overwrite an
+        // activity the new project already has. Admin-gated like the migration itself.
+        [POST("GetAimiMigrationPreview")]
+        [ActionName("GetAimiMigrationPreview")]
+        [HttpPost]
+        public IHttpActionResult GetAimiMigrationPreview([FromBody] AimiMigrateProjectRequest request)
+        {
+            CheckAccessForFeature(833);
+
+            var error = ValidateAimiMigrationRequest(request);
+            if (error != null) return BadRequest(error);
+
+            var empId = GetHeaderDetails_String("empId");
+            return Ok(CSPdb.AppRepo.AimiMigrateProjectData(
+                request.OLD_PROJECT_ID, request.NEW_PROJECT_ID, request.NEW_PROJECT, request.NEW_ACCOUNT,
+                request.NEW_BUSINESS_UNIT, true, empId));
+        }
+
+        // Moves all AIMI data of the old project (activities, project info, practice info)
+        // into the new project in one transaction and soft-deletes it from the old project. Returns the
+        // same per-phase shape as the preview. Admin-gated: it overwrites matching activities.
+        [POST("MigrateAimiProjectData")]
+        [ActionName("MigrateAimiProjectData")]
+        [HttpPost]
+        public IHttpActionResult MigrateAimiProjectData([FromBody] AimiMigrateProjectRequest request)
+        {
+            CheckAccessForFeature(833);
+
+            var error = ValidateAimiMigrationRequest(request);
+            if (error != null) return BadRequest(error);
+
+            var empId = GetHeaderDetails_String("empId");
+            return Ok(CSPdb.AppRepo.AimiMigrateProjectData(
+                request.OLD_PROJECT_ID, request.NEW_PROJECT_ID, request.NEW_PROJECT, request.NEW_ACCOUNT,
+                request.NEW_BUSINESS_UNIT, false, empId));
+        }
+
+        // ------------------------------------------------------------------
         // Usage / error logging (AIMI_USER_ACTIVITY_LOG, AIMI_ERROR_LOG)
         // ------------------------------------------------------------------
         // Best-effort: logging must never break the user's action, so failures are

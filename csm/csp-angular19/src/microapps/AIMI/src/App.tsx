@@ -55,6 +55,12 @@ const Backup = lazy(() =>
   }))
 );
 
+const ProjectMigration = lazy(() =>
+  import('@features/migration/components/ProjectMigration').then((module) => ({
+    default: module.ProjectMigration,
+  }))
+);
+
 const theme = createTheme({
   palette: {
     primary: {
@@ -96,6 +102,7 @@ function AppRoutes() {
   const activitiesFlags = useFeatureFlags('activities');
   const reportsFlags = useFeatureFlags('reports');
   const backupFlags = useFeatureFlags('backup');
+  const migrationFlags = useFeatureFlags('migration');
 
   // Determine default route based on feature flags
   const getDefaultRoute = () => {
@@ -127,6 +134,9 @@ function AppRoutes() {
                   )}
                   {backupFlags.enabled && (
                     <Route path="/backup" element={<Backup />} />
+                  )}
+                  {migrationFlags.enabled && (
+                    <Route path="/migration" element={<ProjectMigration />} />
                   )}
                   <Route
                     path="/"

@@ -15,6 +15,7 @@ import {
   Assignment,
   Assessment,
   Backup,
+  SwapHoriz,
   ChevronLeft,
   ChevronRight,
 } from '@mui/icons-material';
@@ -169,6 +170,7 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
   const activitiesFlags = useFeatureFlags('activities');
   const reportsFlags = useFeatureFlags('reports');
   const backupFlags = useFeatureFlags('backup');
+  const migrationFlags = useFeatureFlags('migration');
 
   const navItems = [
     {
@@ -198,6 +200,13 @@ const Sidebar = ({ isOpen, onToggle }: SidebarProps) => {
       icon: <Backup />,
       badge: null,
       enabled: backupFlags.enabled && isAdmin,
+    },
+    {
+      label: 'Migrate Project Data',
+      path: '/migration',
+      icon: <SwapHoriz />,
+      badge: null,
+      enabled: migrationFlags.enabled && isAdmin,
     },
   ].filter((item) => item.enabled);
 

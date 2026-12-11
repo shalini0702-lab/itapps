@@ -337,6 +337,54 @@ export const activityService = {
     }
   },
 
+  /**
+   * Fetch a project's activities grouped by practice, together with each
+   * practice's Accepted Score review. The Overall Score is per project + practice,
+   * so callers work it out from `activities` and show `accepted` next to it.
+   */
+  getProjectPracticeGroups: async (
+    projectId: string
+  ): Promise<
+    {
+      practice: string;
+      activities: ActivityWithProjectInfo[];
+      accepted: AcceptedScoreInfo;
+    }[]
+  > => {
+    try {
+      const rows = await aimiApiClient.get<ApiActivityRow[]>(
+        ENDPOINTS.GET_ACTIVITIES,
+        { projectId }
+      );
+      const groups = new Map<string, ApiActivityRow[]>();
+      rows.forEach((row) => {
+        const list = groups.get(row.PRACTICE) ?? [];
+        list.push(row);
+        groups.set(row.PRACTICE, list);
+      });
+      return Array.from(groups.entries()).map(([practice, list]) => {
+        const reviewed = list.find(
+          (row) =>
+            row.ACCEPTED_SCORE !== null ||
+            row.SCORE_REVIEWED ||
+            !!row.ACCEPTED_SCORE_COMMENT
+        );
+        return {
+          practice,
+          activities: list.map(fromApiActivity),
+          accepted: {
+            acceptedScore: reviewed?.ACCEPTED_SCORE ?? undefined,
+            scoreReviewed: reviewed?.SCORE_REVIEWED ?? false,
+            acceptedScoreComment: reviewed?.ACCEPTED_SCORE_COMMENT ?? '',
+          },
+        };
+      });
+    } catch (error) {
+      console.error('Error fetching project practice groups:', error);
+      throw error;
+    }
+  },
+
   /** Fetch a single activity by ID. */
   getActivityById: async (
     activityId: string

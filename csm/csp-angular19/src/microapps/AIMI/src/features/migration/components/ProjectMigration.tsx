@@ -34,6 +34,11 @@ import {
 import { useAuth } from '@auth/hooks/useAuth';
 import { useProjectHierarchy } from '@shared/projects/hooks/useProjectHierarchy';
 import { ProjectActivitiesDialog } from './ProjectActivitiesDialog';
+import { activityService } from '../../activities/services/activityService';
+import {
+  areAllActivitiesNotApplicable,
+  calculateAverageAIAdoptionScore,
+} from '../../activities/utils/activityStorageUtils';
 import { migrationService } from '../services/migrationService';
 import type {
   MigrationProject,
@@ -148,6 +153,24 @@ const styles = {
     bgcolor: 'rgba(255,255,255,0.8)',
     border: '1px solid rgba(0,0,0,0.06)',
   },
+  scoreBox: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 0.5,
+    px: 1,
+    py: 0.75,
+    borderRadius: 1.5,
+    bgcolor: 'rgba(255,255,255,0.8)',
+    border: '1px solid rgba(0,0,0,0.06)',
+  },
+  scoreRow: { display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 },
+  scoreChip: (bg: string, color: string) => ({
+    height: 20,
+    fontSize: '0.68rem',
+    fontWeight: 700,
+    bgcolor: bg,
+    color,
+  }),
   detailLabel: { color: '#667085', fontSize: '0.65rem' },
   detailValue: {
     fontWeight: 600,
@@ -203,6 +226,93 @@ const StepHeader = ({
   </Box>
 );
 
+interface PracticeScore {
+  practice: string;
+  activityCount: number;
+  entered: number | null; // null = N/A (no applicable activity)
+  accepted?: number;
+}
+
+// Overall Score of a project, per practice (same rule as Manage Activities):
+// "entered" = average AI adoption score, "accepted" = the admin-reviewed score.
+const useProjectScores = (projectId?: string) => {
+  const [scores, setScores] = useState<PracticeScore[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setScores(null);
+    if (!projectId) return;
+    let cancelled = false;
+    setLoading(true);
+    activityService
+      .getProjectPracticeGroups(projectId)
+      .then((groups) => {
+        if (cancelled) return;
+        setScores(
+          groups.map((g) => ({
+            practice: g.practice,
+            activityCount: g.activities.length,
+            entered: areAllActivitiesNotApplicable(g.activities)
+              ? null
+              : calculateAverageAIAdoptionScore(g.activities),
+            accepted: g.accepted.acceptedScore,
+          }))
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setScores([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
+
+  return { scores, loading };
+};
+
+const formatScore = (value: number | null | undefined): string =>
+  value === null ? 'N/A' : value === undefined ? '–' : Number(value).toFixed(2);
+
+const ScoreStrip = ({
+  scores,
+  loading,
+}: {
+  scores: PracticeScore[] | null;
+  loading: boolean;
+}) => (
+  <Box sx={styles.scoreBox}>
+    <Typography sx={styles.detailLabel}>Overall score</Typography>
+    {loading && <CircularProgress size={14} />}
+    {!loading && scores && scores.length === 0 && (
+      <Typography sx={styles.detailValue}>No scores yet</Typography>
+    )}
+    {!loading &&
+      scores?.map((s) => (
+        <Box key={s.practice} sx={styles.scoreRow}>
+          <Typography sx={{ ...styles.detailValue, flex: 1 }} title={s.practice}>
+            {s.practice}
+            <Box component="span" sx={{ ...styles.detailLabel, ml: 0.5 }}>
+              ({s.activityCount})
+            </Box>
+          </Typography>
+          <Chip
+            size="small"
+            label={`Entered ${formatScore(s.entered)}`}
+            sx={styles.scoreChip('#e3f2fd', '#0d47a1')}
+          />
+          <Chip
+            size="small"
+            label={`Accepted ${formatScore(s.accepted)}`}
+            sx={styles.scoreChip('#e8f5e9', '#1b5e20')}
+          />
+        </Box>
+      ))}
+  </Box>
+);
+
 const ProjectPanel = ({
   isNew,
   select,
@@ -213,7 +323,9 @@ const ProjectPanel = ({
   select: ReactNode;
   project: ProjectOption | null;
   onView: () => void;
-}) => (
+}) => {
+  const { scores, loading } = useProjectScores(project?.projectId);
+  return (
   <Box sx={styles.projectCard(isNew)}>
     <Chip
       size="small"
@@ -236,6 +348,7 @@ const ProjectPanel = ({
             </Box>
           ))}
         </Box>
+        <ScoreStrip scores={scores} loading={loading} />
         <Button
           size="small"
           variant="outlined"
@@ -250,7 +363,8 @@ const ProjectPanel = ({
       <Box sx={styles.emptyDetails}>Project details appear here</Box>
     )}
   </Box>
-);
+  );
+};
 
 const ProjectMigration = () => {
   const navigate = useNavigate();

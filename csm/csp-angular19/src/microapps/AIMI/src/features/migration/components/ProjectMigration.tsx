@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Alert,
+  Autocomplete,
   Avatar,
   Box,
   Button,
@@ -104,6 +105,14 @@ const styles = {
   }),
   stepTitle: { fontWeight: 700, fontSize: '0.9rem', color: '#1a1a1a', lineHeight: 1.2 },
   stepSub: { color: '#667085', fontSize: '0.72rem' },
+  heading: { display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.5, px: 0.5 },
+  accountRow: {
+    display: 'grid',
+    gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 240px)) auto' },
+    gap: 1.5,
+    alignItems: 'center',
+    mb: 1.5,
+  },
   twoCols: {
     display: 'grid',
     gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
@@ -575,27 +584,56 @@ const ProjectMigration = () => {
   }
 
   // ---- Selection view ----
-  const accountDone = !!account;
-  const projectsDone = ready;
   const selectSx = {
     '& .MuiOutlinedInput-root': { borderRadius: 1.5, bgcolor: 'white', fontSize: '0.8rem' },
     '& .MuiInputLabel-root': { fontSize: '0.8rem' },
     '& .MuiFormHelperText-root': { fontSize: '0.65rem', mt: 0.25, mx: 0.5 },
   };
 
+  const projectPicker = (
+    label: string,
+    options: ProjectOption[],
+    value: ProjectOption | null,
+    onPick: (id: string) => void,
+    helper: string,
+    emptyHelper: string
+  ) => (
+    <Autocomplete
+      size="small"
+      fullWidth
+      options={options}
+      value={value}
+      disabled={!account || listsLoading}
+      getOptionLabel={(p) => p.name}
+      isOptionEqualToValue={(a, b) => a.projectId === b.projectId}
+      noOptionsText="No matching projects"
+      onChange={(_, p) => onPick(p?.projectId ?? '')}
+      slotProps={{ paper: { sx: { fontSize: '0.8rem' } } }}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          label={label}
+          placeholder="Search project"
+          sx={selectSx}
+          helperText={
+            account && !listsLoading && options.length === 0 ? emptyHelper : helper
+          }
+        />
+      )}
+    />
+  );
+
   return (
     <Box>
-      <Box sx={styles.hero}>
-        <Avatar sx={styles.heroIcon}>
-          <Inventory2Outlined fontSize="small" />
-        </Avatar>
+      <Box sx={styles.heading}>
+        <Inventory2Outlined sx={{ color: '#1565c0', fontSize: 28 }} />
         <Box>
-          <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', lineHeight: 1.2 }}>
+          <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', lineHeight: 1.2, color: '#1a1a1a' }}>
             Migrate Project Data
           </Typography>
-          <Typography sx={{ opacity: 0.9, fontSize: '0.78rem' }}>
-            Move all AIMI data from a closed project to its new project, in
-            three quick steps.
+          <Typography sx={{ color: '#667085', fontSize: '0.78rem' }}>
+            Move all AIMI data from a closed project to its new project, in two
+            quick steps.
           </Typography>
         </Box>
       </Box>
@@ -604,14 +642,13 @@ const ProjectMigration = () => {
       <Box sx={styles.step(true)}>
         <StepHeader
           no={1}
-          done={accountDone}
-          title="Choose the account"
-          subtitle="Both projects must belong to the same account"
+          done={ready}
+          title="Select account and projects"
+          subtitle="Both projects must belong to the same account. Use “View activities” to check what will move."
         />
-        <Box sx={styles.twoCols}>
+        <Box sx={styles.accountRow}>
           <TextField
             select
-            fullWidth
             size="small"
             label="Business Unit"
             value={businessUnit}
@@ -630,7 +667,6 @@ const ProjectMigration = () => {
           </TextField>
           <TextField
             select
-            fullWidth
             size="small"
             label="Account"
             value={account}
@@ -644,53 +680,26 @@ const ProjectMigration = () => {
               </MenuItem>
             ))}
           </TextField>
+          {listsLoading && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CircularProgress size={16} />
+              <Typography fontSize="0.8rem">Loading projects…</Typography>
+            </Box>
+          )}
         </Box>
-      </Box>
-
-      {/* Step 2 */}
-      <Box sx={styles.step(accountDone)}>
-        <StepHeader
-          no={2}
-          done={projectsDone}
-          title="Pick the old and the new project"
-          subtitle="Use “View activities” to check what will move"
-        />
-        {listsLoading && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <CircularProgress size={18} />
-            <Typography fontSize="0.8rem">Loading projects…</Typography>
-          </Box>
-        )}
         <Box sx={styles.projectGrid}>
           <ProjectPanel
             isNew={false}
             project={oldProject}
             onView={() => setViewing('old')}
-            select={
-              <TextField
-                select
-                fullWidth
-                size="small"
-                label="Source (Old Project)"
-                value={oldId}
-                disabled={!account || listsLoading}
-                sx={selectSx}
-                helperText={
-                  account && !listsLoading && oldProjects.length === 0
-                    ? 'No closed projects found for this account'
-                    : 'Closed projects of the account'
-                }
-                onChange={(e) => setOldId(e.target.value)}
-              >
-                {oldProjects
-                  .filter((p) => p.projectId !== newId)
-                  .map((p) => (
-                    <MenuItem key={p.projectId} value={p.projectId}>
-                      {p.name}
-                    </MenuItem>
-                  ))}
-              </TextField>
-            }
+            select={projectPicker(
+              'Source (Old Project)',
+              oldProjects.filter((p) => p.projectId !== newId),
+              oldProject,
+              setOldId,
+              'Closed projects of the account',
+              'No closed projects found for this account'
+            )}
           />
           <Avatar sx={styles.arrowCircle}>
             <ArrowForward />
@@ -699,42 +708,25 @@ const ProjectMigration = () => {
             isNew
             project={newProject}
             onView={() => setViewing('new')}
-            select={
-              <TextField
-                select
-                fullWidth
-                size="small"
-                label="Destination (New Project)"
-                value={newId}
-                disabled={!account || listsLoading}
-                sx={selectSx}
-                helperText={
-                  account && !listsLoading && newProjects.length === 0
-                    ? 'No active projects found for this account'
-                    : 'Active projects of the account'
-                }
-                onChange={(e) => setNewId(e.target.value)}
-              >
-                {newProjects
-                  .filter((p) => p.projectId !== oldId)
-                  .map((p) => (
-                    <MenuItem key={p.projectId} value={p.projectId}>
-                      {p.name}
-                    </MenuItem>
-                  ))}
-              </TextField>
-            }
+            select={projectPicker(
+              'Destination (New Project)',
+              newProjects.filter((p) => p.projectId !== oldId),
+              newProject,
+              setNewId,
+              'Active projects of the account',
+              'No active projects found for this account'
+            )}
           />
         </Box>
       </Box>
 
-      {/* Step 3 */}
+      {/* Step 2 */}
       <Box sx={styles.step(ready)}>
         <StepHeader
-          no={3}
+          no={2}
           done={false}
-          title="Review and migrate"
-          subtitle="Everything moves to the new project and is removed from the old one"
+          title="Migrate"
+          subtitle="Review what will happen, then migrate"
         />
         {!ready && (
           <Typography color="text.secondary" fontSize="0.8rem">
@@ -758,18 +750,19 @@ const ProjectMigration = () => {
             severity={preview.totalToOverwrite > 0 ? 'warning' : 'info'}
             sx={{ borderRadius: 1.5, py: 0, fontSize: '0.8rem' }}
           >
-            All AIMI data of <strong>{oldName}</strong> ({preview.totalInOld}{' '}
-            activities, with their scores, comments and AI tools, plus the
-            project&apos;s AI adoption metrics) will be moved to{' '}
-            <strong>{newName}</strong> and{' '}
-            <strong>deleted from {oldName}</strong>.
-            {preview.totalToOverwrite > 0 && (
+            <strong>Note:</strong> the data of <strong>{oldName}</strong> (
+            {preview.totalInOld} activities with their scores, comments and AI
+            tools, plus the project&apos;s AI adoption metrics) will be moved
+            to <strong>{newName}</strong> and removed from {oldName}. Matching
+            activities in {newName} will be overwritten by the old project&apos;s
+            data
+            {preview.totalToOverwrite > 0 ? (
               <>
                 {' '}
-                <strong>{preview.totalToOverwrite}</strong> activities that
-                already exist in {newName} will be overwritten.
+                (<strong>{preview.totalToOverwrite}</strong> of them)
               </>
-            )}
+            ) : null}
+            .
           </Alert>
         )}
         <Box sx={{ ...styles.actions, mt: 1.25 }}>
